@@ -1,0 +1,41 @@
+[
+  {
+    "id": "tpt",
+    "variant": "normal",
+    "firm_name": "Take Profit Trader",
+    "subtitle": "Trusted Firm",
+    "logo_url": "https://api.dicebear.com/8.x/shapes/svg?seed=tpt",
+    "status_tag": null,
+    "challenge_fee": "From $90",
+    "payout_split": "80%",
+    "max_funding": "$750,000",
+    "offer_percentage": "40",
+    "offer_code": "LAB"
+  },
+  {
+    "id": "tradeify",
+    "variant": "green",
+    "firm_name": "Tradeify",
+    "subtitle": "Instant Funding",
+    "logo_url": "https://api.dicebear.com/8.x/shapes/svg?seed=tradeify",
+    "status_tag": "MOST POPULAR",
+    "challenge_fee": "From $59",
+    "payout_split": "Up to 90%",
+    "max_funding": "$750,000",
+    "offer_percentage": "40",
+    "offer_code": "LAB"
+  },
+  {
+    "id": "lucid",
+    "variant": "burn",
+    "firm_name": "Lucid Trading",
+    "subtitle": "New Arrival",
+    "logo_url": "https://api.dicebear.com/8.x/shapes/svg?seed=lucid",
+    "status_tag": "ON FIRE",
+    "challenge_fee": "From $60",
+    "payout_split": "90%",
+    "max_funding": "$750,000",
+    "offer_percentage": "40",
+    "offer_code": "LAB"
+  }
+]
