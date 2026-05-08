@@ -1,189 +1,178 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
-// Custom components for specific UI visuals
-const ProfitSplitVisual = ({ split }) => {
-  if (!split) return null;
-  const take = parseInt(split.split('/')[0]);
-  const activeBars = Math.round((take / 100) * 5);
-  return (
-    <div className="flex gap-1 ml-2">
-      {[...Array(5)].map((_, i) => (
-        <div key={i} className={`w-1 h-3 rounded-sm ${i < activeBars ? 'bg-[#10b981]' : 'bg-[#1f2937]'}`} />
-      ))}
-    </div>
-  );
-};
+export default function AiChatbot() {
+  const [messages, setMessages] = useState([]);
+  const [inputValue, setInputValue] = useState("");
+  const [isThinking, setIsThinking] = useState(false);
+  
+  // Ref to auto-scroll to the bottom of the chat
+  const messagesEndRef = useRef(null);
 
-export default function ChallengesTable() {
-  const [activeTab, setActiveTab] = useState('challenges');
-  const [challenges, setChallenges] = useState([]);
-  const [firms, setFirms] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  // Filter States
-  const [firmFilter, setFirmFilter] = useState('Select');
-  const [sizeFilter, setSizeFilter] = useState('Select');
-  const [stepFilter, setStepFilter] = useState('Select');
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
-    Promise.all([
-      fetch('/api/challenges').then(res => res.json()),
-      fetch('/api/firms').then(res => res.json())
-    ]).then(([challengeData, firmData]) => {
-      setChallenges(challengeData || []);
-      setFirms(firmData || []);
-      setLoading(false);
-    }).catch(err => console.error("Error fetching data:", err));
-  }, []);
+    scrollToBottom();
+  }, [messages, isThinking]);
 
-  const filteredChallenges = challenges.filter(i => {
-    const matchFirm = firmFilter === 'Select' || i.firm === firmFilter;
-    const matchSize = sizeFilter === 'Select' || i.size === sizeFilter;
-    const matchStep = stepFilter === 'Select' || i.plan === stepFilter;
-    return matchFirm && matchSize && matchStep;
-  });
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!inputValue.trim()) return;
 
-  if (loading) return <div className="text-white p-20 text-center font-bold opacity-30">Syncing...</div>;
+    // Add user message to UI immediately
+    const newUserMessage = { role: "user", content: inputValue };
+    const newChatHistory = [...messages, newUserMessage];
+    
+    setMessages(newChatHistory);
+    setInputValue("");
+    setIsThinking(true);
 
-  const uniqueFirms = [...new Set(challenges.map(i => i.firm))];
-  const uniqueSizes = [...new Set(challenges.map(i => i.size))];
-  const uniqueSteps = [...new Set(challenges.map(i => i.plan))];
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Send the entire conversation history to the API
+        body: JSON.stringify({ messages: newChatHistory }), 
+      });
+
+      const data = await res.json();
+      
+      if (res.ok) {
+        setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
+      } else {
+        setMessages((prev) => [...prev, { role: "assistant", content: "Error connecting to the mainframe." }]);
+      }
+    } catch (error) {
+      setMessages((prev) => [...prev, { role: "assistant", content: "Network error. Please try again." }]);
+    } finally {
+      setIsThinking(false);
+    }
+  };
+
+  const handleClose = () => {
+    setMessages([]);
+    setInputValue("");
+  };
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-6 bg-transparent min-h-screen font-sans">
+    <div className="w-full max-w-3xl mx-auto flex flex-col items-center relative z-20">
       
-      {/* 1. SWITCHABLE TABS (Centered Pill) */}
-      <div className="flex justify-center mb-12">
-        <div className="bg-[#111111] p-1 rounded-full border border-[#1f2937] flex gap-1 shadow-2xl">
-          <button 
-            onClick={() => setActiveTab('firms')}
-            className={`px-10 py-2 rounded-full text-sm font-bold transition-all ${activeTab === 'firms' ? 'bg-[#A7F3D0] text-black shadow-[0_0_15px_rgba(167,243,208,0.4)]' : 'text-neutral-500 hover:text-white'}`}
+      <AnimatePresence mode="wait">
+        {messages.length === 0 ? (
+          /* INITIAL STATE: THE BIG OMNIBOX */
+          <motion.form 
+            key="omnibox"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            onSubmit={handleSubmit} 
+            className="w-full max-w-2xl relative flex items-center bg-[#0a0a0a]/80 backdrop-blur-xl border border-white/10 rounded-full px-2 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] focus-within:border-[#f97316]/50 focus-within:shadow-[0_0_20px_rgba(249,115,22,0.2)] transition-all duration-300"
           >
-            Firms
-          </button>
-          <button 
-            onClick={() => setActiveTab('challenges')}
-            className={`px-10 py-2 rounded-full text-sm font-bold transition-all ${activeTab === 'challenges' ? 'bg-[#A7F3D0] text-black shadow-[0_0_15px_rgba(167,243,208,0.4)]' : 'text-neutral-500 hover:text-white'}`}
+            <div className="pl-4 pr-2 text-neutral-500">
+              <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+            <input
+              type="text"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder="Ask me to compare best 50K prop firms..."
+              className="flex-1 bg-transparent text-white text-sm font-medium outline-none placeholder:text-neutral-500 py-2 px-2"
+            />
+            <button 
+              type="submit"
+              disabled={!inputValue.trim()}
+              className="bg-[#f97316] text-[#050505] p-2.5 rounded-full hover:scale-105 hover:bg-[#fb923c] transition-all disabled:opacity-50 disabled:hover:scale-100"
+            >
+              <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+            </button>
+          </motion.form>
+        ) : (
+          /* ACTIVE STATE: THE WHATSAPP-STYLE CHAT INTERFACE */
+          <motion.div
+            key="chatbox"
+            initial={{ opacity: 0, y: 20, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            className="w-full bg-[#0a0a0a]/90 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.7)] overflow-hidden flex flex-col"
           >
-            Challenges
-          </button>
-        </div>
-      </div>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-white/5 flex justify-between items-center bg-[#050505]/50">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-[#f97316] animate-pulse"></div>
+                <span className="text-sm font-bold text-white tracking-wide">PFC AI Assistant</span>
+              </div>
+              <button onClick={handleClose} className="text-neutral-500 hover:text-[#f97316] transition-colors">
+                <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+              </button>
+            </div>
 
-      {/* 2. HEADER & FILTERS */}
-      <div className="mb-8 px-2">
-        <h1 className="text-4xl font-bold text-white mb-6 capitalize tracking-tight">{activeTab}</h1>
-        {activeTab === 'challenges' && (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-neutral-500 mr-4 font-medium">Showing <span className="text-[#10b981] font-bold">{filteredChallenges.length}</span> challenges</span>
-            <select value={firmFilter} onChange={(e) => setFirmFilter(e.target.value)} className="bg-[#111111] text-neutral-300 text-xs py-2 px-3 rounded-md border border-[#1f2937] outline-none cursor-pointer hover:border-neutral-700 transition-all">
-              <option value="Select">Firm: Select</option>
-              {uniqueFirms.map(f => <option key={f} value={f}>{f}</option>)}
-            </select>
-            <select value={sizeFilter} onChange={(e) => setSizeFilter(e.target.value)} className="bg-[#111111] text-neutral-300 text-xs py-2 px-3 rounded-md border border-[#1f2937] outline-none cursor-pointer hover:border-neutral-700 transition-all">
-              <option value="Select">Size: Select</option>
-              {uniqueSizes.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select value={stepFilter} onChange={(e) => setStepFilter(e.target.value)} className="bg-[#111111] text-neutral-300 text-xs py-2 px-3 rounded-md border border-[#1f2937] outline-none cursor-pointer hover:border-neutral-700 transition-all">
-              <option value="Select">Step: Select</option>
-              {uniqueSteps.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </div>
-        )}
-      </div>
-
-      {/* 3. TABLE BODY (Floating Rows, Aligned Columns) */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-separate border-spacing-y-3">
-          <thead>
-            <tr className="text-xs font-bold uppercase tracking-widest text-neutral-500">
-              <th className="px-6 pb-2 w-1/4">Firm</th>
-              {activeTab === 'challenges' ? (
-                <>
-                  <th className="px-4 pb-2 w-[12%]">Plan</th>
-                  <th className="px-4 pb-2 w-[12%]">Size</th>
-                  <th className="px-4 pb-2 w-[12%] hidden lg:table-cell">Target</th>
-                  <th className="px-4 pb-2 w-[12%] hidden lg:table-cell">Drawdown</th>
-                  <th className="px-4 pb-2 w-[12%] hidden md:table-cell">Split</th>
-                  <th className="px-6 pb-2 w-[15%] text-right">Price</th>
-                </>
-              ) : (
-                <>
-                  <th className="px-4 pb-2 w-[12%]">Rating</th>
-                  <th className="px-4 pb-2 w-[12%]">Country</th>
-                  <th className="px-4 pb-2 w-[12%]">Years</th>
-                  <th className="px-6 pb-2 w-[15%] text-right">Allocation</th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {(activeTab === 'challenges' ? filteredChallenges : firms).map((item) => (
-              <tr key={item.id} className="group transition-transform duration-200">
-                {/* FIRM COLUMN */}
-                <td className="bg-[#0b0b0b] first:rounded-l-2xl px-6 py-5 border-t border-b border-l border-[#111111]">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-black border border-[#1f2937] flex items-center justify-center p-1.5 shadow-inner flex-shrink-0">
-                      {item.logo && <img src={item.logo} className="w-full h-full object-contain" alt="" />}
-                    </div>
-                    <div>
-                      <div className="text-[15px] font-bold text-white tracking-tight leading-none mb-1.5">{item.firm || item.name}</div>
-                      <div className="flex items-center gap-1.5 text-xs text-neutral-500 font-bold">
-                        <span>{item.trustpilot || item.rating}</span>
-                        {/* BIGGER STARS */}
-                        <div className="flex text-[#10b981] text-sm tracking-tighter">★★★★★</div>
-                      </div>
-                    </div>
+            {/* Chat History Area */}
+            <div className="p-6 h-[400px] overflow-y-auto flex flex-col gap-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+              {messages.map((msg, index) => (
+                <div key={index} className={`flex w-full ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                  <div className={`max-w-[85%] rounded-2xl px-5 py-3 text-sm ${
+                    msg.role === "user" 
+                      ? "bg-[#f97316] text-[#050505] font-semibold rounded-tr-sm" 
+                      : "bg-[#111111] border border-white/5 text-neutral-300 rounded-tl-sm shadow-lg"
+                  }`}>
+                    {msg.role === "user" ? (
+                      msg.content
+                    ) : (
+                      // Custom Markdown rendering for tables and formatting
+                      <ReactMarkdown 
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          table: ({node, ...props}) => <div className="overflow-x-auto my-4"><table className="min-w-full divide-y divide-white/10 text-xs border border-white/10 rounded-lg" {...props} /></div>,
+                          th: ({node, ...props}) => <th className="px-4 py-3 bg-white/5 font-bold text-white text-left" {...props} />,
+                          td: ({node, ...props}) => <td className="px-4 py-3 border-t border-white/5 text-neutral-300" {...props} />,
+                          p: ({node, ...props}) => <p className="mb-2 last:mb-0 leading-relaxed" {...props} />,
+                          strong: ({node, ...props}) => <strong className="text-white font-bold" {...props} />
+                        }}
+                      >
+                        {msg.content}
+                      </ReactMarkdown>
+                    )}
                   </div>
-                </td>
+                </div>
+              ))}
+              
+              {isThinking && (
+                <div className="flex w-full justify-start">
+                  <div className="bg-[#111111] border border-white/5 rounded-2xl rounded-tl-sm px-5 py-4 flex items-center gap-2 shadow-lg">
+                    <div className="w-1.5 h-1.5 bg-[#f97316] rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
+                    <div className="w-1.5 h-1.5 bg-[#f97316] rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
+                    <div className="w-1.5 h-1.5 bg-[#f97316] rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
+                  </div>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
 
-                {activeTab === 'challenges' ? (
-                  <>
-                    <td className="bg-[#0b0b0b] border-t border-b border-[#111111] px-4 py-5 text-sm font-bold text-white uppercase italic tracking-wide">
-                      {item.plan} <span className="bg-[#1f2937] text-neutral-500 text-[9px] px-1.5 py-0.5 rounded ml-1 font-bold uppercase tracking-tight">Challenge</span>
-                    </td>
-                    <td className="bg-[#0b0b0b] border-t border-b border-[#111111] px-4 py-5 text-base font-black text-white italic tracking-tight">{item.size}</td>
-                    <td className="bg-[#0b0b0b] border-t border-b border-[#111111] px-4 py-5 hidden lg:table-cell text-sm font-bold text-neutral-400">{item.target}</td>
-                    <td className="bg-[#0b0b0b] border-t border-b border-[#111111] px-4 py-5 hidden lg:table-cell">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-neutral-400">{item.drawdown}</span>
-                        <span className="text-[9px] bg-red-900/30 text-red-500 px-1.5 py-0.5 rounded font-black uppercase tracking-widest">{item.ddBadge}</span>
-                      </div>
-                    </td>
-                    <td className="bg-[#0b0b0b] border-t border-b border-[#111111] px-4 py-5 hidden md:table-cell">
-                      <div className="flex items-center">
-                        <span className="text-sm font-bold text-white tracking-widest">{item.split}</span>
-                        <ProfitSplitVisual split={item.split} />
-                      </div>
-                    </td>
-                    <td className="bg-[#0b0b0b] last:rounded-r-2xl px-6 py-5 border-t border-b border-r border-[#111111] text-right">
-                      <div className="flex items-center justify-end gap-4">
-                        <div className="flex flex-col items-end">
-                          <div className="text-lg font-black text-white leading-none tracking-tight">{item.price}</div>
-                          {item.oldPrice && <div className="text-[10px] text-neutral-600 line-through mt-1.5 font-bold italic tracking-wider">{item.oldPrice}</div>}
-                        </div>
-                        <button className="bg-[#10b981] hover:bg-[#34d399] text-black px-6 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all shadow-[0_4px_20px_rgba(16,185,129,0.2)] active:scale-95">Buy</button>
-                      </div>
-                    </td>
-                  </>
-                ) : (
-                  <>
-                    <td className="bg-[#0b0b0b] border-t border-b border-[#111111] px-4 py-5 text-emerald-500 font-black text-xs uppercase italic tracking-widest">Verified</td>
-                    <td className="bg-[#0b0b0b] border-t border-b border-[#111111] px-4 py-5 text-sm font-bold text-white tracking-wide">{item.country}</td>
-                    <td className="bg-[#0b0b0b] border-t border-b border-[#111111] px-4 py-5 text-sm font-black text-white italic tracking-tighter">{item.years}Y</td>
-                    <td className="bg-[#0b0b0b] last:rounded-r-2xl px-6 py-5 border-t border-b border-r border-[#111111] text-right font-black text-white italic text-xl tracking-tighter">{item.allocation}</td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="mt-12 flex justify-center pb-20">
-        <button className="bg-[#111111] border border-[#1f2937] text-white px-10 py-2.5 rounded-full text-xs font-bold hover:bg-[#1f2937] transition-all tracking-widest shadow-lg">View More</button>
-      </div>
+            {/* Continuous Chat Input Bar */}
+            <form onSubmit={handleSubmit} className="p-4 bg-[#050505]/50 border-t border-white/5 flex gap-3">
+              <input
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder="Type your message..."
+                disabled={isThinking}
+                className="flex-1 bg-[#111111] border border-white/10 rounded-full px-4 py-2.5 text-sm text-white outline-none focus:border-[#f97316]/50 transition-colors disabled:opacity-50"
+              />
+              <button 
+                type="submit"
+                disabled={!inputValue.trim() || isThinking}
+                className="bg-[#f97316] text-[#050505] p-2.5 rounded-full hover:bg-[#fb923c] transition-colors disabled:opacity-50 flex items-center justify-center shrink-0"
+              >
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -2,17 +2,21 @@ import "./globals.css";
 import Navbar from "../components/Navbar";
 
 export const metadata = {
-  title: "PropFirmCompare | Find Your Edge",
-  description: "The ultimate prop firm comparison and tracking tool.",
+  title: "PropFirmCompare | Futures Prop Firm Reviews & Data",
+  description: "Stop trading blind. Find the exact firm built for your strategy.",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body className="bg-[#0A0A0A] text-[var(--color-brand-white)] antialiased relative">
-        {/* The Navbar is locked in globally */}
+    <html lang="en" suppressHydrationWarning>
+      <body 
+        suppressHydrationWarning 
+        className="bg-[#0A0A0A] text-white antialiased relative overflow-x-hidden"
+      >
+        {/* Your new animated orange Navbar */}
         <Navbar />
-        {/* All other pages render below it */}
+        
+        {/* The rest of your page content */}
         {children}
       </body>
     </html>

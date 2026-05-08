@@ -7,6 +7,7 @@ import LiveStatusCard from "../components/LiveStatusCard";
 import FeaturedFirmsSection from "../components/FeaturedFirmsSection";
 import InteractiveWarpGrid from "../components/InteractiveWarpGrid";
 import ChallengesTable from "../components/ChallengesTable";
+import AdminSyncButton from "../components/AdminSyncButton"; // <-- Imported the new scraper button
 
 const ParticlesBackground = dynamic(() => import("../components/ParticlesBackground"), {
   ssr: false,
@@ -73,7 +74,7 @@ export default function Home() {
 
       {/* --- HERO & OMNIBOX --- */}
       <motion.div 
-          className="max-w-4xl w-full mx-auto relative z-10 flex flex-col items-center text-center pt-[20vh] h-screen"
+          className="max-w-4xl w-full mx-auto relative z-10 flex flex-col items-center text-center pt-[20vh] min-h-screen pb-32"
           initial="hidden"
           animate="visible"
           variants={mainContainerVariants}
@@ -82,12 +83,12 @@ export default function Home() {
             <LiveStatusCard />
         </motion.div>
 
+        {/* --- SURGICAL EDIT: REMOVED GEORGIA FONT, ADDED FONT-SANS & EXTRABOLD --- */}
         <motion.h1 
           variants={mainItemVariants}
-          className="text-4xl md:text-[3.25rem] font-medium tracking-tight text-white mb-5 leading-tight drop-shadow-md"
-          style={{ fontFamily: "Georgia, serif" }} 
+          className="text-4xl md:text-[3.25rem] font-sans font-extrabold tracking-tight text-white mb-5 leading-tight drop-shadow-md"
         >
-          Stop trading blind. Find the <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f97316] to-[#fb923c] font-bold">exact firm</span> built for your strategy.
+          Stop trading blind. Find the <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f97316] to-[#fb923c] font-black">exact firm</span> built for your strategy.
         </motion.h1>
         
         <motion.p 
@@ -101,14 +102,15 @@ export default function Home() {
             <AiChatbot />
         </motion.div>
 
+        {/* --- SURGICAL EDIT: ADDED mb-20 FOR SPACING --- */}
         <motion.div 
           variants={mainItemVariants}
-          className="flex flex-wrap justify-center gap-3 mt-8 px-4"
+          className="flex flex-wrap justify-center gap-3 mt-8 mb-20 px-4"
         >
           {suggestions.map((text, i) => (
             <button 
                 key={i} 
-                className="px-6 py-3 text-xs font-bold text-[#050505] bg-[#f97316] border border-[#ea580c] rounded-full hover:bg-[#ea580c] hover:scale-105 transition-all cursor-pointer shadow-[0_0_20px_rgba(249,115,22,0.4)] hover:shadow-[0_0_30px_rgba(249,115,22,0.6)]"
+                className="px-6 py-2.5 text-xs md:text-sm font-semibold text-[#f97316] bg-transparent border border-[#f97316]/80 rounded-full hover:bg-[#f97316]/10 hover:border-[#f97316] hover:scale-105 transition-all cursor-pointer shadow-[0_4px_15px_rgba(249,115,22,0.15)] hover:shadow-[0_6px_25px_rgba(249,115,22,0.3)]"
             >
               {text}
             </button>
@@ -117,7 +119,8 @@ export default function Home() {
       </motion.div>
 
       {/* --- FEATURED FIRMS --- */}
-      <div className="relative z-10 w-full">
+      {/* --- SURGICAL EDIT: ADDED mt-16 mb-12 FOR SPACING --- */}
+      <div className="relative z-10 w-full mt-16 mb-12">
         <FeaturedFirmsSection />
       </div>
 
@@ -239,6 +242,11 @@ export default function Home() {
           </div>
         </div>
       </motion.section>
+
+      {/* --- ADMIN TOOL (TEMPORARY FOR TESTING) --- */}
+      <div className="relative z-10 w-full flex justify-center mb-16">
+        <AdminSyncButton />
+      </div>
 
       {/* --- FOOTER --- */}
       <motion.footer 
